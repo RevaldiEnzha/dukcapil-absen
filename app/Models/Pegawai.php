@@ -28,7 +28,6 @@ class Pegawai extends Model
         return $this->hasMany(Izin::class);
     }
 
-    // ================= FUNGSI RADAR OTOMATIS =================
     public function syncStatusCuti()
     {
         if ($this->status === 'Tidak Aktif') {

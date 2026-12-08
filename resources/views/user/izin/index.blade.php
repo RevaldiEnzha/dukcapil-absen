@@ -99,7 +99,6 @@
 </div>
 
 <!-- ================= MODAL AJUKAN IZIN ================= -->
-<!-- PERBAIKAN: z-50 diubah menjadi z-[100] -->
 <div id="modal-form-izin" class="fixed inset-0 bg-on-surface/50 z-[100] transition-opacity opacity-0 hidden items-center justify-center p-4 backdrop-blur-sm">
     <div class="bg-surface w-full max-w-md rounded-2xl p-6 pb-10 mb-8 shadow-xl transform scale-95 transition-transform max-h-[80vh] overflow-y-auto" id="sheet-form-izin">
         <div class="flex justify-between items-center mb-6">

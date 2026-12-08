@@ -90,8 +90,8 @@
                     $terlambat = $pegawai->terlambat_count;
                     $izin = $pegawai->cuti_count;
                     
-                    // Alpha = Total hari kerja (22) - (Hadir + Izin). Jika minus, jadikan 0.
-                    $alpha = max(0, $totalHariKerja - ($hadir + $izin));
+                    // Alpha = hari kerja yang sudah lewat - (Hadir + Izin pada hari yang sudah lewat). Minimal 0.
+                    $alpha = max(0, $hariBerjalan - ($pegawai->hadir_lalu_count + $pegawai->izin_lalu_count));
                     
                     // Persentase = (Hadir / Total hari kerja) * 100
                     $persentase = ($hadir / $totalHariKerja) * 100;

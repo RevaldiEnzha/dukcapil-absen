@@ -78,7 +78,7 @@
                     $terlambat = $pegawai->terlambat_count;
                     $izin = $pegawai->cuti_count;
                     
-                    $alpha = max(0, $totalHariKerja - ($hadir + $izin));
+                    $alpha = max(0, $hariBerjalan - ($pegawai->hadir_lalu_count + $pegawai->izin_lalu_count));
                     $persentase = $totalHariKerja > 0 ? ($hadir / $totalHariKerja) * 100 : 0;
                 @endphp
                 <tr>

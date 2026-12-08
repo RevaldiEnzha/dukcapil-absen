@@ -20,6 +20,8 @@ class LaporanController extends Controller
         $awalBulanIni = Carbon::createFromDate($tahun, $bulan, 1)->startOfDay();
         // Ambil tanggal terakhir di bulan laporan pada jam 23:59
         $akhirBulanIni = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth();
+        // Batas hari yang sudah "selesai": hari ini tidak ikut dihitung, bulan lampau dihitung penuh
+        $batas = Carbon::today()->min($akhirBulanIni->copy()->addDay()->startOfDay())->format('Y-m-d');
 
         // 3. Query Pegawai
         $pegawais = Pegawai::withTrashed()
@@ -49,6 +51,21 @@ class LaporanController extends Controller
                       ->whereYear('tanggal', $tahun)
                       ->whereIn('status', ['Cuti', 'Sakit', 'Izin Pribadi'])
                       ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
+            },
+            // Alpha hanya dihitung dari hari kerja yang SUDAH LEWAT (sebelum hari ini)
+            'absensis as hadir_lalu_count' => function ($query) use ($bulan, $tahun, $batas) {
+                $query->whereMonth('tanggal', $bulan)
+                      ->whereYear('tanggal', $tahun)
+                      ->whereDate('tanggal', '<', $batas)
+                      ->whereNotNull('check_in')
+                      ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
+            },
+            'absensis as izin_lalu_count' => function ($query) use ($bulan, $tahun, $batas) {
+                $query->whereMonth('tanggal', $bulan)
+                      ->whereYear('tanggal', $tahun)
+                      ->whereDate('tanggal', '<', $batas)
+                      ->whereIn('status', ['Cuti', 'Sakit', 'Izin Pribadi'])
+                      ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
             }
         ])->paginate(10)->withQueryString();
 
@@ -62,6 +79,7 @@ class LaporanController extends Controller
         
         // 5. Hitung dinamis jumlah hari kerja (Memperhitungkan Hari Libur Nasional)
         $hariKerja = 0;
+        $hariBerjalan = 0; // hari kerja yang sudah lewat
         $tanggalMulai = Carbon::createFromDate($tahun, $bulan, 1);
         $jumlahHariDiBulan = $tanggalMulai->daysInMonth;
 
@@ -76,12 +94,15 @@ class LaporanController extends Controller
 
             if (!$cekTanggal->isWeekend() && !in_array($tanggalFormat, $hariLiburBulanIni)) {
                 $hariKerja++;
+                if ($tanggalFormat < $batas) {
+                    $hariBerjalan++;
+                }
             }
         }
         
         $totalHariKerja = $hariKerja;
 
-        return view('admin.laporan.index', compact('pegawais', 'bulan', 'tahun', 'daftarBulan', 'totalHariKerja'));
+        return view('admin.laporan.index', compact('pegawais', 'bulan', 'tahun', 'daftarBulan', 'totalHariKerja', 'hariBerjalan'));
     }
 
     public function exportPdf(Request $request)
@@ -91,6 +112,8 @@ class LaporanController extends Controller
         
         $awalBulanIni = Carbon::createFromDate($tahun, $bulan, 1)->startOfDay();
         $akhirBulanIni = Carbon::createFromDate($tahun, $bulan, 1)->endOfMonth();
+        // Batas hari yang sudah "selesai": hari ini tidak ikut dihitung, bulan lampau dihitung penuh
+        $batas = Carbon::today()->min($akhirBulanIni->copy()->addDay()->startOfDay())->format('Y-m-d');
 
         $pegawais = Pegawai::withTrashed()
             ->where('created_at', '<=', $akhirBulanIni)
@@ -117,6 +140,21 @@ class LaporanController extends Controller
                       ->whereYear('tanggal', $tahun)
                       ->whereIn('status', ['Cuti', 'Sakit', 'Izin Pribadi'])
                       ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
+            },
+            // Alpha hanya dihitung dari hari kerja yang SUDAH LEWAT (sebelum hari ini)
+            'absensis as hadir_lalu_count' => function ($query) use ($bulan, $tahun, $batas) {
+                $query->whereMonth('tanggal', $bulan)
+                      ->whereYear('tanggal', $tahun)
+                      ->whereDate('tanggal', '<', $batas)
+                      ->whereNotNull('check_in')
+                      ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
+            },
+            'absensis as izin_lalu_count' => function ($query) use ($bulan, $tahun, $batas) {
+                $query->whereMonth('tanggal', $bulan)
+                      ->whereYear('tanggal', $tahun)
+                      ->whereDate('tanggal', '<', $batas)
+                      ->whereIn('status', ['Cuti', 'Sakit', 'Izin Pribadi'])
+                      ->whereRaw('DAYOFWEEK(tanggal) NOT IN (1, 7)');
             }
         ])->get(); 
 
@@ -131,6 +169,7 @@ class LaporanController extends Controller
 
         // Perhitungan Hari Kerja (termasuk Hari Libur Nasional)
         $hariKerja = 0;
+        $hariBerjalan = 0; // hari kerja yang sudah lewat
         $tanggalMulai = Carbon::createFromDate($tahun, $bulan, 1);
         $jumlahHariDiBulan = $tanggalMulai->daysInMonth;
 
@@ -145,11 +184,14 @@ class LaporanController extends Controller
 
             if (!$cekTanggal->isWeekend() && !in_array($tanggalFormat, $hariLiburBulanIni)) {
                 $hariKerja++;
+                if ($tanggalFormat < $batas) {
+                    $hariBerjalan++;
+                }
             }
         }
         $totalHariKerja = $hariKerja;
 
-        $pdf = Pdf::loadView('admin.laporan.pdf', compact('pegawais', 'namaBulan', 'tahun', 'totalHariKerja'));
+        $pdf = Pdf::loadView('admin.laporan.pdf', compact('pegawais', 'namaBulan', 'tahun', 'totalHariKerja', 'hariBerjalan'));
         $pdf->setPaper('A4', 'portrait');
 
         return $pdf->download("Laporan_Kehadiran_{$namaBulan}_{$tahun}.pdf");

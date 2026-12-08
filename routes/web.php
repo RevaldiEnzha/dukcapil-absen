@@ -2,8 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
-
-// --- CONTROLLER ADMIN ---
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PegawaiController; 
 use App\Http\Controllers\Admin\AbsensiController;
@@ -11,21 +9,18 @@ use App\Http\Controllers\Admin\IzinController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\HariLiburController;
 
-// --- CONTROLLER PEGAWAI (USER) ---
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\AbsenController as UserAbsenController;
 use App\Http\Controllers\User\IzinController as UserIzinController;
 use App\Http\Controllers\User\ProfilController as UserProfilController;
 
-// RUTE AUTENTIKASI UTAMA
 Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.process');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// RUTE YANG DILINDUNGI (HARUS LOGIN)
 Route::middleware('auth')->group(function () {
     // 1. ADMIN
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
         
@@ -54,12 +49,12 @@ Route::middleware('auth')->group(function () {
         Route::delete('/hari-libur/{id}', [HariLiburController::class, 'destroy'])->name('hari-libur.destroy');
     });
 
-    // 2. PEGAWAI (USER)
-    Route::prefix('user')->name('pegawai.')->group(function () {
+    // 2. PEGAWAI 
+    Route::middleware('role:pegawai')->prefix('user')->name('pegawai.')->group(function () {
         
         Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
         
-        // Absensi (Scanner)
+        // Absensi 
         Route::get('/absen', [UserAbsenController::class, 'index'])->name('absen');
         Route::post('/absen/scan', [UserAbsenController::class, 'processScan'])->name('absen.scan'); 
         

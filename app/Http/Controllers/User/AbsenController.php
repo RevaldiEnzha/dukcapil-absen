@@ -14,7 +14,7 @@ class AbsenController extends Controller
     {
         $pegawai = Auth::user()->pegawai;
         $absenHariIni = null;
-        $statusIzinHariIni = null; // Tambahan untuk dilempar ke UI
+        $statusIzinHariIni = null; 
         $isWeekend = Carbon::today()->isWeekend();
 
         if ($pegawai) {
@@ -24,24 +24,20 @@ class AbsenController extends Controller
                                    ->where('tanggal', Carbon::today()->format('Y-m-d'))
                                    ->first();
                                    
-            // CEK: Apakah dia sedang Sakit, Izin Pribadi, atau Cuti hari ini?
+            //cek apa dia Sakit, Izin Pribadi, atau Cuti hari ini
             if ($absenHariIni && in_array($absenHariIni->status, ['Sakit', 'Izin Pribadi', 'Cuti'])) {
                 $statusIzinHariIni = $absenHariIni->status;
             }
         }
-
-        // Lempar variabel baru
         return view('user.absen', compact('pegawai', 'absenHariIni', 'isWeekend', 'statusIzinHariIni'));
     }   
 
     public function processScan(Request $request)
     {
-        // 1. KEAMANAN HARI LIBUR
         if (Carbon::today()->isWeekend()) {
             return back()->with('error', 'Absensi ditutup pada hari libur (Sabtu & Minggu).');
         }
         
-        // TAMBAHAN: KEAMANAN HARI LIBUR NASIONAL / CUTI BERSAMA
         $hariIni = Carbon::today()->format('Y-m-d');
         $cekLibur = \App\Models\HariLibur::where('tanggal', $hariIni)->first();
         if ($cekLibur) {

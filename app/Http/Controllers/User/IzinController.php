@@ -62,7 +62,6 @@ class IzinController extends Controller
     {
         $izin = Izin::where('id', $id)->where('pegawai_id', Auth::user()->pegawai->id)->firstOrFail();
 
-        // --- PERBAIKAN: Hapus file fisik dari folder public ---
         if ($izin->lampiran && file_exists(public_path($izin->lampiran))) {
             unlink(public_path($izin->lampiran));
         }
